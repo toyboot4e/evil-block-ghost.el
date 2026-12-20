@@ -49,9 +49,11 @@ Elsewhere, `evil-insert'."
         (save-excursion
           (dotimes (_ lines)
             (forward-line 1)
-            ;; As in Vim, a line too short to reach the column takes nothing
-            (when (= (move-to-column col) col)
-              (push (make-overlay (point) (line-end-position)) ghosts))))
+            ;; As in Vim, a line too short to reach the column takes nothing there, but it takes the line end's
+            (let ((ov (make-overlay (point) (line-end-position))))
+              (unless (= (move-to-column col) col)
+                (overlay-put ov 'evil-block-ghost-short t))
+              (push ov ghosts))))
         ;; Let insertion types place what is typed at a shared position.  Text typed at the column lands between
         ;; `:mid-beg' and `:mid-end', at the line end after `:orig-end'
         (setq evil-block-ghost--template
@@ -81,7 +83,8 @@ lines, as to put a line after each."
       (unless (equal typed (plist-get tpl :shown))
         (plist-put tpl :shown typed)
         (dolist (ov (plist-get tpl :ghosts))
-          (overlay-put ov 'before-string (and typed (propertize (car typed) 'face 'evil-block-ghost)))
+          (overlay-put ov 'before-string (and typed (not (overlay-get ov 'evil-block-ghost-short))
+                                              (propertize (car typed) 'face 'evil-block-ghost)))
           (overlay-put ov 'after-string (and typed (propertize (cdr typed) 'face 'evil-block-ghost))))))))
 
 ;; Apply before insert state ends its undo step, so the whole edit is one undo
@@ -104,9 +107,9 @@ lines, as to put a line after each."
               (dolist (start starts)
                 (goto-char start)
                 (when (= (move-to-column col) col)
-                  (insert (car typed))
-                  (end-of-line)
-                  (insert (cdr typed)))))))
+                  (insert (car typed)))
+                (end-of-line)
+                (insert (cdr typed))))))
         (dolist (m (append starts (list mid-beg mid-end orig-end end)))
           (when m (set-marker m nil)))))))
 

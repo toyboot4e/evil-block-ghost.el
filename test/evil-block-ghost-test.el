@@ -55,7 +55,7 @@
     (evil-normal-state)))
 
 (ert-deftest evil-block-ghost-test-skips-short-lines ()
-  "As in Vim, a line too short to reach the block's column is left as it is, without a preview."
+  "As in Vim, a line too short to reach the block's column takes nothing at the column, nor a preview of it."
   (evil-block-ghost-test--with "aaaa\nb\ncccc\n"
     (execute-kbd-macro (kbd "l l C-v j j I X"))
     (should (= (length (seq-filter (lambda (ov) (overlay-get ov 'before-string))
@@ -63,6 +63,18 @@
                1))
     (execute-kbd-macro (kbd "<escape>"))
     (should (equal (evil-block-ghost-test--lines) '("aaXaa" "b" "ccXcc" "")))))
+
+(ert-deftest evil-block-ghost-test-short-line-takes-line-end ()
+  "A line too short to reach the block's column still takes the text typed at the line end, and shows it."
+  (evil-block-ghost-test--with "aaaa\nb\ncccc\n"
+    (execute-kbd-macro (kbd "l l C-v j j I X"))
+    (end-of-line)
+    (execute-kbd-macro (kbd "Z"))
+    (should (equal (sort (seq-keep (lambda (ov) (overlay-get ov 'after-string)) (overlays-in (point-min) (point-max)))
+                         #'string<)
+                   '("Z" "Z")))
+    (execute-kbd-macro (kbd "<escape>"))
+    (should (equal (evil-block-ghost-test--lines) '("aaXaaZ" "bZ" "ccXccZ" "")))))
 
 (ert-deftest evil-block-ghost-test-line-breaks ()
   "Text that breaks lines, at the column or at the line end, goes to every line."
