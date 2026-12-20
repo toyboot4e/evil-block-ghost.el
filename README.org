@@ -4,6 +4,8 @@ Insert into the first line of an Evil Visual Block, and see what you type on its
 cursors.  Text typed at the end of the line goes to the end of every line.  The edit applies to the other lines on
 leaving Insert state, as one undo step.
 
+#+html: <img width="251" height="232" alt="2026-12-15-multi-insert-ghost-text" src="https://github.com/user-attachments/assets/af07a8c9-5adb-4180-a857-6bb86ff2fade" />
+
 ** Install
 
 #+begin_src emacs-lisp
