@@ -1,1 +1,33 @@
 * evil-block-ghost.el
+
+Insert into the first line of an Evil Visual Block, and see what you type on its other lines as you type, like multiple
+cursors.  Text typed at the end of the line goes to the end of every line.  The edit applies to the other lines on
+leaving Insert state, as one undo step.
+
+** Install
+
+#+begin_src emacs-lisp
+(use-package evil-block-ghost
+  :vc (:url "https://github.com/toyboot4e/evil-block-ghost.el")
+  :after evil
+  :config (keymap-set evil-visual-state-map "I" #'evil-block-ghost-insert))
+#+end_src
+
+=:vc= needs Emacs 30; on Emacs 29, run =M-x package-vc-install= with the URL instead.
+
+** Try it
+
+In a terminal, without touching your configuration:
+
+#+begin_src sh
+emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
+  (package-vc-install "https://github.com/toyboot4e/evil-block-ghost.el")
+  (require (quote evil))
+  (evil-mode)
+  (keymap-set evil-visual-state-map "I" (function evil-block-ghost-insert))
+  (switch-to-buffer "demo")
+  (insert "one\ntwo\nthree\n")
+  (goto-char (point-min)))'
+#+end_src
+
+Press =C-v j j I= and type: the other lines preview it.  =ESC= applies it to them.
