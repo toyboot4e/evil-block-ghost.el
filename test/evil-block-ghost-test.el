@@ -64,11 +64,14 @@
     (execute-kbd-macro (kbd "<escape>"))
     (should (equal (evil-block-ghost-test--lines) '("aaXaa" "b" "ccXcc" "")))))
 
-(ert-deftest evil-block-ghost-test-newline-stays-on-one-line ()
-  "As in Vim, an insertion that breaks the line goes into the first line alone."
-  (evil-block-ghost-test--with "aaa\nbbb\n"
-    (execute-kbd-macro (kbd "l C-v j I X RET Y <escape>"))
-    (should (equal (evil-block-ghost-test--lines) '("aX" "Yaa" "bbb" "")))))
+(ert-deftest evil-block-ghost-test-line-breaks ()
+  "Text that breaks lines, at the column or at the line end, goes to every line."
+  (evil-block-ghost-test--with "A\nB\nC\nD\n"
+    (execute-kbd-macro (kbd "C-v j j j I * SPC"))
+    (end-of-line)
+    (execute-kbd-macro (kbd "RET x x RET <escape>"))
+    (should (equal (evil-block-ghost-test--lines)
+                   '("* A" "xx" "" "* B" "xx" "" "* C" "xx" "" "* D" "xx" "" "")))))
 
 (ert-deftest evil-block-ghost-test-delete-to-line-end ()
   "Text typed after deleting up to the line end goes to the column of the other lines once."

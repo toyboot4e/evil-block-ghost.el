@@ -65,13 +65,13 @@ Elsewhere, `evil-insert'."
 
 (defun evil-block-ghost--typed (tpl)
   "What was typed at the column and at the line end of TPL's first line, as (MID . SUFFIX).
-Nil when it goes into the first line alone, as in Vim when it breaks the line or starts left of the column."
+Nil when it goes into the first line alone, as in Vim when it starts left of the column.  Unlike Vim, it may break
+lines, as to put a line after each."
   (cl-destructuring-bind (&key mid-beg mid-end orig-end end col &allow-other-keys) tpl
     (let ((mid (buffer-substring-no-properties mid-beg mid-end))
           ;; Deleting up to the line end leaves both places at one position, and the text there is typed at the column
           (suffix (if (and orig-end (< mid-end orig-end)) (buffer-substring-no-properties orig-end end) "")))
-      (unless (or (string-search "\n" mid) (string-search "\n" suffix)
-                  (/= (save-excursion (goto-char mid-beg) (current-column)) col))
+      (unless (/= (save-excursion (goto-char mid-beg) (current-column)) col)
         (cons mid suffix)))))
 
 (defun evil-block-ghost--preview ()
