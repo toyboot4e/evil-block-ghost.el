@@ -11,7 +11,7 @@
 
 ;; `evil-block-ghost-insert' inserts into the first line of a Visual Block, and shows what is typed on its other lines
 ;; as you type, like multiple cursors.  Text typed at the end of the line goes to the end of every line. The edit
-;; applies to the other lines on leaving Insert state, as one undo step.  Bind it in place of `evil-insert':
+;; applies to the other lines on leaving Insert state, as one undo step.  Bind it in place of `evil-insert', as here.
 ;;
 ;;   (keymap-set evil-visual-state-map "I" #'evil-block-ghost-insert)
 
@@ -51,7 +51,7 @@ Elsewhere, `evil-insert'."
             (forward-line 1)
             (move-to-column col)
             (push (make-overlay (point) (line-end-position)) ghosts)))
-        ;; Let insertion types place what is typed at a shared position: text typed at the column lands between
+        ;; Let insertion types place what is typed at a shared position.  Text typed at the column lands between
         ;; `:mid-beg' and `:mid-end', at the line end after `:orig-end'
         (setq evil-block-ghost--template
               (list :mid-beg (copy-marker pt) :mid-end (copy-marker pt t)
@@ -67,7 +67,7 @@ Elsewhere, `evil-insert'."
     (cl-destructuring-bind (&key mid-beg mid-end orig-end end ghosts shown &allow-other-keys) tpl
       (let ((mid (buffer-substring-no-properties mid-beg mid-end))
             (suffix (if orig-end (buffer-substring-no-properties orig-end end) "")))
-        ;; Skip the overlays when only point moved: touching them redisplays them
+        ;; Skip the overlays when only point moved, as touching them redisplays them
         (unless (and (equal mid (car shown)) (equal suffix (cdr shown)))
           (setcar shown mid)
           (setcdr shown suffix)

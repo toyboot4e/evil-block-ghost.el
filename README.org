@@ -15,11 +15,11 @@ leaving Insert state, as one undo step.
   :config (keymap-set evil-visual-state-map "I" #'evil-block-ghost-insert))
 #+end_src
 
-=:vc= needs Emacs 30; on Emacs 29, run =M-x package-vc-install= with the URL instead.
+=:vc= needs Emacs 30.  On Emacs 29, run =M-x package-vc-install= with the URL instead.
 
 ** Try it
 
-In a terminal, without touching your configuration:
+In a terminal, without touching your configuration, run
 
 #+begin_src sh
 emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
@@ -32,4 +32,4 @@ emacs -Q -nw --init-directory "$(mktemp -d)" --eval '(progn
   (goto-char (point-min)))'
 #+end_src
 
-Press =C-v j j I= and type: the other lines preview it.  =ESC= applies it to them.
+Press =C-v j j I= and type, and the other lines preview it.  =ESC= applies it to them.
