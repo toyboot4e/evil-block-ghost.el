@@ -70,4 +70,18 @@
     (execute-kbd-macro (kbd "l C-v j I X RET Y <escape>"))
     (should (equal (evil-block-ghost-test--lines) '("aX" "Yaa" "bbb" "")))))
 
+(ert-deftest evil-block-ghost-test-delete-to-line-end ()
+  "Text typed after deleting up to the line end goes to the column of the other lines once."
+  (evil-block-ghost-test--with "aaa\nbbb\nccc\n"
+    (execute-kbd-macro (kbd "l C-v j j I <delete> <delete> X <escape>"))
+    (should (equal (evil-block-ghost-test--lines) '("aX" "bXbb" "cXcc" "")))))
+
+(ert-deftest evil-block-ghost-test-backspace-past-column ()
+  "As in Vim, an insertion that starts left of the column goes into the first line alone, without a preview."
+  (evil-block-ghost-test--with "aaa\nbbb\nccc\n"
+    (execute-kbd-macro (kbd "l C-v j j I <backspace> X"))
+    (should-not (seq-some (lambda (ov) (overlay-get ov 'before-string)) (overlays-in (point-min) (point-max))))
+    (execute-kbd-macro (kbd "<escape>"))
+    (should (equal (evil-block-ghost-test--lines) '("Xaa" "bbb" "ccc" "")))))
+
 ;;; evil-block-ghost-test.el ends here

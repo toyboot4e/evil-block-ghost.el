@@ -63,26 +63,26 @@ Elsewhere, `evil-insert'."
       (add-hook 'evil-insert-state-exit-hook #'evil-block-ghost--apply nil t)
       (evil-insert-state 1))))
 
+(defun evil-block-ghost--typed (tpl)
+  "What was typed at the column and at the line end of TPL's first line, as (MID . SUFFIX).
+Nil when it goes into the first line alone, as in Vim when it breaks the line or starts left of the column."
+  (cl-destructuring-bind (&key mid-beg mid-end orig-end end col &allow-other-keys) tpl
+    (let ((mid (buffer-substring-no-properties mid-beg mid-end))
+          ;; Deleting up to the line end leaves both places at one position, and the text there is typed at the column
+          (suffix (if (and orig-end (< mid-end orig-end)) (buffer-substring-no-properties orig-end end) "")))
+      (unless (or (string-search "\n" mid) (string-search "\n" suffix)
+                  (/= (save-excursion (goto-char mid-beg) (current-column)) col))
+        (cons mid suffix)))))
+
 (defun evil-block-ghost--preview ()
   (when-let* ((tpl evil-block-ghost--template))
-    (cl-destructuring-bind (&key mid-beg mid-end orig-end end ghosts shown &allow-other-keys) tpl
-      (let ((mid (buffer-substring-no-properties mid-beg mid-end))
-            (suffix (if orig-end (buffer-substring-no-properties orig-end end) "")))
-        ;; Skip the overlays when only point moved, as touching them redisplays them
-        (unless (and (equal mid (car shown)) (equal suffix (cdr shown)))
-          (setcar shown mid)
-          (setcdr shown suffix)
-          ;; As in Vim, an insertion that breaks the line goes into the first line alone
-          (let ((mid (and (not (evil-block-ghost--multi-line-p mid suffix)) (propertize mid 'face 'evil-block-ghost)))
-                (suffix (and (not (evil-block-ghost--multi-line-p mid suffix))
-                             (propertize suffix 'face 'evil-block-ghost))))
-            (dolist (ov ghosts)
-              (overlay-put ov 'before-string mid)
-              (overlay-put ov 'after-string suffix))))))))
-
-(defun evil-block-ghost--multi-line-p (mid suffix)
-  "Whether MID or SUFFIX, what was typed at the column and at the line end, breaks a line."
-  (or (string-search "\n" mid) (string-search "\n" suffix)))
+    (let ((typed (evil-block-ghost--typed tpl)))
+      ;; Skip the overlays when only point moved, as touching them redisplays them
+      (unless (equal typed (plist-get tpl :shown))
+        (plist-put tpl :shown typed)
+        (dolist (ov (plist-get tpl :ghosts))
+          (overlay-put ov 'before-string (and typed (propertize (car typed) 'face 'evil-block-ghost)))
+          (overlay-put ov 'after-string (and typed (propertize (cdr typed) 'face 'evil-block-ghost))))))))
 
 ;; Apply before insert state ends its undo step, so the whole edit is one undo
 (defun evil-block-ghost--apply ()
@@ -91,8 +91,7 @@ Elsewhere, `evil-insert'."
   (when-let* ((tpl (prog1 evil-block-ghost--template (setq evil-block-ghost--template nil))))
     (mapc #'delete-overlay (plist-get tpl :ghosts))
     (cl-destructuring-bind (&key mid-beg mid-end orig-end end lines col &allow-other-keys) tpl
-      (let ((mid (buffer-substring-no-properties mid-beg mid-end))
-            (suffix (if orig-end (buffer-substring-no-properties orig-end end) ""))
+      (let ((typed (evil-block-ghost--typed tpl))
             starts)
         (save-excursion
           (goto-char end)
@@ -100,14 +99,14 @@ Elsewhere, `evil-insert'."
             (forward-line 1)
             (push (point-marker) starts))
           (setq starts (nreverse starts))
-          (when (and starts (not (evil-block-ghost--multi-line-p mid suffix)))
+          (when (and starts typed)
             (combine-change-calls (car starts) (line-end-position)
               (dolist (start starts)
                 (goto-char start)
                 (when (= (move-to-column col) col)
-                  (insert mid)
+                  (insert (car typed))
                   (end-of-line)
-                  (insert suffix))))))
+                  (insert (cdr typed)))))))
         (dolist (m (append starts (list mid-beg mid-end orig-end end)))
           (when m (set-marker m nil)))))))
 
