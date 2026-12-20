@@ -54,4 +54,20 @@
     (should (evil-insert-state-p))
     (evil-normal-state)))
 
+(ert-deftest evil-block-ghost-test-skips-short-lines ()
+  "As in Vim, a line too short to reach the block's column is left as it is, without a preview."
+  (evil-block-ghost-test--with "aaaa\nb\ncccc\n"
+    (execute-kbd-macro (kbd "l l C-v j j I X"))
+    (should (= (length (seq-filter (lambda (ov) (overlay-get ov 'before-string))
+                                   (overlays-in (point-min) (point-max))))
+               1))
+    (execute-kbd-macro (kbd "<escape>"))
+    (should (equal (evil-block-ghost-test--lines) '("aaXaa" "b" "ccXcc" "")))))
+
+(ert-deftest evil-block-ghost-test-newline-stays-on-one-line ()
+  "As in Vim, an insertion that breaks the line goes into the first line alone."
+  (evil-block-ghost-test--with "aaa\nbbb\n"
+    (execute-kbd-macro (kbd "l C-v j I X RET Y <escape>"))
+    (should (equal (evil-block-ghost-test--lines) '("aX" "Yaa" "bbb" "")))))
+
 ;;; evil-block-ghost-test.el ends here

@@ -49,8 +49,9 @@ Elsewhere, `evil-insert'."
         (save-excursion
           (dotimes (_ lines)
             (forward-line 1)
-            (move-to-column col)
-            (push (make-overlay (point) (line-end-position)) ghosts)))
+            ;; As in Vim, a line too short to reach the column takes nothing
+            (when (= (move-to-column col) col)
+              (push (make-overlay (point) (line-end-position)) ghosts))))
         ;; Let insertion types place what is typed at a shared position.  Text typed at the column lands between
         ;; `:mid-beg' and `:mid-end', at the line end after `:orig-end'
         (setq evil-block-ghost--template
@@ -71,11 +72,17 @@ Elsewhere, `evil-insert'."
         (unless (and (equal mid (car shown)) (equal suffix (cdr shown)))
           (setcar shown mid)
           (setcdr shown suffix)
-          (let ((mid (propertize mid 'face 'evil-block-ghost))
-                (suffix (propertize suffix 'face 'evil-block-ghost)))
+          ;; As in Vim, an insertion that breaks the line goes into the first line alone
+          (let ((mid (and (not (evil-block-ghost--multi-line-p mid suffix)) (propertize mid 'face 'evil-block-ghost)))
+                (suffix (and (not (evil-block-ghost--multi-line-p mid suffix))
+                             (propertize suffix 'face 'evil-block-ghost))))
             (dolist (ov ghosts)
               (overlay-put ov 'before-string mid)
               (overlay-put ov 'after-string suffix))))))))
+
+(defun evil-block-ghost--multi-line-p (mid suffix)
+  "Whether MID or SUFFIX, what was typed at the column and at the line end, breaks a line."
+  (or (string-search "\n" mid) (string-search "\n" suffix)))
 
 ;; Apply before insert state ends its undo step, so the whole edit is one undo
 (defun evil-block-ghost--apply ()
@@ -93,14 +100,14 @@ Elsewhere, `evil-insert'."
             (forward-line 1)
             (push (point-marker) starts))
           (setq starts (nreverse starts))
-          (when starts
+          (when (and starts (not (evil-block-ghost--multi-line-p mid suffix)))
             (combine-change-calls (car starts) (line-end-position)
               (dolist (start starts)
                 (goto-char start)
-                (move-to-column col)
-                (insert mid)
-                (end-of-line)
-                (insert suffix)))))
+                (when (= (move-to-column col) col)
+                  (insert mid)
+                  (end-of-line)
+                  (insert suffix))))))
         (dolist (m (append starts (list mid-beg mid-end orig-end end)))
           (when m (set-marker m nil)))))))
 
